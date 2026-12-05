@@ -36,8 +36,8 @@ X = data[:, :36]
 y = np.isin(data[:, 36].astype(int), [2, 4, 5]).astype(int)
 save("satellite", X, y, 6435, 2036)
 
-# Thyroid : 6 premiers attributs réels, classe en colonne 21
+# Thyroid : 6 attributs continus (colonnes 0 et 16 à 20), classe en colonne 21
 d = np.loadtxt(RAW / "thyroid/ann-train.data")
-X = d[:, :6]
+X = d[:, [0, 16, 17, 18, 19, 20]]
 y = (d[:, 21].astype(int) == 1).astype(int)
 save("thyroid", X, y, 3772, 93)
