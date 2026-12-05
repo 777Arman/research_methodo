@@ -1,0 +1,13 @@
+dataset,comparaison,diff,ic_lo,ic_hi,p,p_holm
+arrhythmia,gap auto − gap val-F1,0.3098,0.2621,0.3539,0.0,0.0
+arrhythmia,gap prior 5 % − gap val-F1,0.1799,0.1309,0.2269,0.0,0.0001
+arrhythmia,gap val-F1 − gap oracle,0.0128,-0.0185,0.0485,0.6938,1.0
+cardio,gap auto − gap val-F1,0.0118,-0.0073,0.0315,0.3818,1.0
+cardio,gap prior 5 % − gap val-F1,0.0964,0.0639,0.1316,0.0,0.0001
+cardio,gap val-F1 − gap oracle,-0.0111,-0.0307,0.0081,0.4427,1.0
+satellite,gap auto − gap val-F1,0.0178,0.0136,0.0218,0.0,0.0
+satellite,gap prior 5 % − gap val-F1,0.3216,0.3085,0.3342,0.0,0.0
+satellite,gap val-F1 − gap oracle,-0.0108,-0.0149,-0.0067,0.0,0.0002
+thyroid,gap auto − gap val-F1,0.1596,0.1336,0.1873,0.0,0.0
+thyroid,gap prior 5 % − gap val-F1,0.0258,0.0041,0.0477,0.0305,0.1526
+thyroid,gap val-F1 − gap oracle,0.0115,-0.0183,0.0374,0.1373,0.5493
