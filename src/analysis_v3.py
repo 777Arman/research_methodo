@@ -80,7 +80,7 @@ print(A.groupby(["detecteur", "strategie"])["gap"].mean().round(3).unstack().to_
 
 # ---- Figure 1 : stratégies par détecteur ----
 strats = ["auto", "prior_5pct", "val_f1", "oracle_taux"]
-labs = ["auto", "prior 5 %", "val-F1", "oracle"]
+labs = ["auto", "prior 5%", "val-F1", "oracle"]
 colors = ["#7f7f7f", "#ff7f0e", "#2ca02c", "#1f77b4"]
 fig, axes = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
 x = np.arange(len(DATASETS))
@@ -97,13 +97,12 @@ for ax, det in zip(axes, ["IF", "LOF"]):
             eh.append(max(hi - mu, 0))
         ax.bar(x + (k - 1.5) * w, means, w, label=lab, color=colors[k], yerr=[el, eh], capsize=3)
     ax.set_xticks(x)
-    ax.set_xticklabels(DATASETS)
-    ax.set_title("Isolation Forest" if det == "IF" else "LOF (référence)")
-    ax.set_ylabel("Écart au F1 optimal (test)")
+    ax.set_xticklabels([d.capitalize() for d in DATASETS])
+    ax.set_title("Isolation Forest" if det == "IF" else "LOF (reference)")
+    ax.set_ylabel("Gap to optimal test F1 ($F_1^* - F_1$)")
 axes[0].legend()
-fig.suptitle("Stratégies de seuil par détecteur (moyenne et IC 95 %, 30 graines)")
 fig.tight_layout()
-fig.savefig("figures/v3_strategies_detecteurs.png", dpi=150)
+fig.savefig("figures/v3_strategies_detecteurs.png", dpi=200)
 plt.close(fig)
 
 # ---- Figure 2 : H3, AP selon les hyperparamètres ----
@@ -122,11 +121,11 @@ for j, ds in enumerate(DATASETS):
             eh.append(max(hi - mu, 0))
         ax.errorbar(range(len(lev)), means, yerr=[el, eh], marker="o", capsize=3)
         ax.set_xticks(range(len(lev)))
-        ax.set_xticklabels(lev)
-        ax.set_title(f"{ds} : {par}", fontsize=9)
-        ax.set_ylabel("AP (test)")
-fig.suptitle("H3 : AP d'Isolation Forest selon les hyperparamètres (seuil val-F1, 30 graines)")
+        ax.set_xticklabels(["all" if l == "toutes" else l for l in lev])
+        ax.set_title(ds.capitalize(), fontsize=10)
+        ax.set_xlabel(r"sub-sample size $\psi$" if par == "max_samples" else "number of trees", fontsize=9)
+        ax.set_ylabel("test AP")
 fig.tight_layout()
-fig.savefig("figures/v3_h3_hyperparametres.png", dpi=150)
+fig.savefig("figures/v3_h3_hyperparametres.png", dpi=200)
 plt.close(fig)
 print("Figures enregistrées dans figures\\")

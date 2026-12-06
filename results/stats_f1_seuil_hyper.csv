@@ -1,0 +1,9 @@
+dataset,comparaison,etendue_seuil,etendue_autre,diff,ic_lo,ic_hi,p,p_holm
+arrhythmia,étendue F1 seuil - psi,0.3146,0.1108,0.2038,0.1457,0.2564,0.0,0.0
+arrhythmia,étendue F1 seuil - arbres,0.3146,0.0904,0.2242,0.1676,0.2761,0.0,0.0
+cardio,étendue F1 seuil - psi,0.1147,0.094,0.0207,-0.0023,0.0465,0.1706,0.3412
+cardio,étendue F1 seuil - arbres,0.1147,0.0713,0.0434,0.0131,0.0758,0.0364,0.1093
+satellite,étendue F1 seuil - psi,0.3237,0.0399,0.2838,0.273,0.2946,0.0,0.0
+satellite,étendue F1 seuil - arbres,0.3237,0.0263,0.2974,0.2852,0.3096,0.0,0.0
+thyroid,étendue F1 seuil - psi,0.1721,0.1936,-0.0215,-0.0625,0.0161,0.2621,0.3412
+thyroid,étendue F1 seuil - arbres,0.1721,0.088,0.0841,0.0529,0.1162,0.0,0.0001

@@ -1,0 +1,263 @@
+%% Template : ACM Transactions on Knowledge Discovery from Data (TKDD)
+%% Classe acmart, format "acmsmall" (format des revues ACM).
+%% Compiler avec pdfLaTeX + BibTeX (Overleaf : compilateur pdfLaTeX par défaut).
+\documentclass[acmsmall,screen]{acmart}
+
+\setcopyright{none}
+\acmJournal{TKDD}
+\acmYear{2026}
+\acmMonth{12}
+
+\usepackage{amsmath}
+
+\begin{document}
+
+\title{Decision Thresholds Matter More Than Forest Hyperparameters:\\
+A Protocol Study of Isolation Forest for Anomaly Detection}
+
+%% ---- Auteurs : remplacer les noms ----
+\author{Author One}
+\affiliation{%
+  \institution{Universit\'e Jean Monnet}
+  \department{D\'epartement informatique, Facult\'e des Sciences}
+  \city{Saint-\'Etienne}
+  \country{France}}
+
+\author{Author Two}
+\affiliation{%
+  \institution{Universit\'e Jean Monnet}
+  \city{Saint-\'Etienne}
+  \country{France}}
+
+\author{Author Three}
+\affiliation{%
+  \institution{Universit\'e Jean Monnet}
+  \city{Saint-\'Etienne}
+  \country{France}}
+
+\renewcommand{\shortauthors}{Author One et al.}
+
+\begin{abstract}
+Isolation Forest is widely used for unsupervised anomaly detection, but it outputs a continuous score that must be turned into a decision. The original evaluation of the method relied on the threshold-free AUC and recommended default hyperparameters. We study how much of the final detection quality depends on the decision threshold, compared with the forest's own hyperparameters. We evaluate Isolation Forest and a Local Outlier Factor (LOF) baseline on four public tabular benchmarks, using 30 stratified random splits and four threshold strategies. Changing the contamination parameter leaves ranking metrics unchanged by construction, but it strongly affects F1: a threshold assuming a fixed 5\% anomaly rate loses up to 0.34 F1 points relative to the best threshold on the test split, whereas a threshold chosen on a small labelled validation split stays close to that optimum for both detectors (mean gap 0.054 for Isolation Forest and 0.050 for LOF). Measured on the same F1 scale, changing the threshold rule moves the mean F1 of Isolation Forest by 0.10 to 0.32, changing the sub-sample size moves it by 0.01 to 0.03 on three datasets and by 0.12 on the fourth, and changing the number of trees moves it by at most 0.03. Isolation Forest ranks anomalies better than LOF on three of four datasets, but after threshold selection the two detectors are comparable. Our results suggest that threshold selection is usually the most consequential practical decision, and that the recommended sub-sample size of 256 is not universal.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010257.10010258.10010260.10010229</concept_id>
+       <concept_desc>Computing methodologies~Anomaly detection</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10002951.10003227.10003351</concept_id>
+       <concept_desc>Information systems~Data mining</concept_desc>
+       <concept_significance>300</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Anomaly detection}
+\ccsdesc[300]{Information systems~Data mining}
+
+\keywords{anomaly detection, Isolation Forest, decision threshold, contamination, hyperparameter sensitivity, evaluation protocol}
+
+\maketitle
+
+%% ===========================================================================
+\section{Introduction}
+Anomaly detection aims to flag observations that deviate from normal behaviour, for example fraudulent transactions, faulty sensor readings or abnormal physiological signals \cite{chandola2009anomaly,aggarwal2017outlier}. Isolation Forest \cite{liu2008isolation,liu2012isolation} isolates points with random axis-parallel splits: anomalies, being few and different, require fewer splits on average. The algorithm is fast, needs no density estimation and is available in common libraries \cite{pedregosa2011scikit}.
+
+Our work starts from the extended presentation of the method in this journal \cite{liu2012isolation}. That study evaluates Isolation Forest with the area under the ROC curve (AUC), which it describes as cutoff independent, and it recommends two defaults: a sub-sample size $\psi=256$, at which detection is reported to be near optimal and insensitive to a wide range of $\psi$, and $t=100$ trees, since path lengths usually converge before that point. It also proposes a natural reading of the anomaly score $s$: values close to 1 indicate anomalies, and values well below $0.5$ indicate normal points. Two questions are left open. First, a deployed detector must produce a decision, not only a score, and the AUC says nothing about how good that decision is. Second, the defaults were validated with a threshold-free metric, so their influence on the final decision is not known.
+
+In practice, two choices therefore determine the decision: the ranking produced by the model, which depends on its hyperparameters, and the threshold that converts scores into labels. The threshold is usually set through a contamination parameter, which requires an estimate of the anomaly rate. These two components are often tuned together, and their relative importance is rarely measured.
+
+We address the following research question: \emph{once the ranking quality is separated from the decision quality, how much of the final F1 depends on the threshold, and how much on the forest's hyperparameters?} We test three hypotheses.
+\begin{itemize}
+\item \textbf{H1} (sanity check): ranking metrics do not depend on the contamination parameter, whereas F1 does.
+\item \textbf{H2}: the threshold strongly affects F1; a threshold chosen with a small labelled validation set approaches the best achievable F1, whereas uninformed thresholds do not.
+\item \textbf{H3}: the sub-sample size affects ranking quality on some datasets, while the number of trees has no effect beyond 100 trees.
+\end{itemize}
+H1 holds by construction, since contamination only shifts the threshold; we test it to check that the protocol behaves as intended. To answer the research question directly, we finally compare the effects of the threshold and of the hyperparameters on the same scale, the test F1.
+
+Our contributions are: (i) a protocol that keeps model fitting, threshold selection and evaluation on separate data splits; (ii) a comparison of four threshold strategies for Isolation Forest and LOF on four benchmarks, with paired tests over 30 splits; (iii) a sensitivity analysis of the two main hyperparameters of Isolation Forest, measured with both average precision and F1; and (iv) a direct comparison of threshold and hyperparameter effects on F1.
+
+%% ===========================================================================
+\section{Related Work}
+\paragraph{Isolation-based detection.} Isolation Forest was introduced by \citet{liu2008isolation} and extended by \citet{liu2012isolation}, who analysed sub-sampling, swamping and masking, and high-dimensional data. Variants change the way the space is split; for example, Extended Isolation Forest replaces axis-parallel cuts with random hyperplanes to remove artefacts in the score map \cite{hariri2021extended}. These works focus on the quality of the score and evaluate it with the AUC. We keep the original algorithm and study what happens after the score is computed. As a baseline we use the Local Outlier Factor (LOF) \cite{breunig2000lof}, a density-based method that \citet{liu2012isolation} also used as a competitor.
+
+\paragraph{Benchmarking unsupervised detectors.} Several studies have compared anomaly detectors on many datasets. \citet{emmott2013systematic} proposed a method to build benchmarks from classification data. \citet{campos2016evaluation} studied evaluation measures and datasets for outlier detection, and \citet{goldstein2016comparative} compared unsupervised algorithms on multivariate data. ADBench \cite{han2022adbench} compared a large set of detectors under different levels of supervision. These benchmarks rely mainly on rank-based measures such as the AUC or average precision, which is more informative than the AUC when classes are imbalanced \cite{saito2015precision}. Rank-based measures are well suited to comparing scoring functions, but they leave the threshold out of the evaluation. Our benchmarks come from the ODDS collection \cite{rayana2016odds}, which is built from UCI datasets \cite{dua2019uci}.
+
+\paragraph{Thresholds and contamination.} Choosing a threshold that maximises F1 is a known problem in supervised classification: \citet{lipton2014optimal} characterised the optimal threshold and showed that it depends on the achievable F1, so a fixed cut-off is generally not optimal. In unsupervised anomaly detection, the threshold is often derived from the contamination factor, the expected proportion of anomalies. Since this factor is rarely known, \citet{perini2023estimating} proposed to estimate its distribution from the scores of several detectors. Our study does not propose a new estimator; it measures how much is lost when the factor is guessed, and how much is recovered with a small labelled sample.
+
+\paragraph{Hyperparameter and model selection.} Selecting hyperparameters without labels is difficult: \citet{ma2023need} reviewed internal evaluation strategies for unsupervised outlier model selection and found that they are rarely reliable. If hyperparameters must be chosen with little or no label information, it is useful to know which choices actually matter. Our results give such evidence for Isolation Forest, by measuring the effect of the sub-sample size and of the number of trees on the final decision as well as on the ranking.
+
+%% ===========================================================================
+\section{Data}
+We use four benchmarks from the ODDS repository \cite{rayana2016odds}, built from UCI datasets \cite{dua2019uci}. Table~\ref{tab:data} summarises them. Labels were rebuilt from the UCI files, and we checked that the number of rows, features and anomalies matches the ODDS statistics.
+
+\begin{table}[t]
+\caption{Datasets. Anomaly definitions follow the ODDS construction; for Satellite and Arrhythmia they were checked against the reported counts only.}
+\label{tab:data}
+\begin{tabular}{lrrrl}
+\toprule
+Dataset & Rows & Features & Anomalies & Anomaly definition \\
+\midrule
+Arrhythmia & 452 & 274 & 66 (14.6\%) & eight smallest arrhythmia classes \\
+Cardio & 1831 & 21 & 176 (9.6\%) & pathologic class; suspect class removed \\
+Satellite & 6435 & 36 & 2036 (31.6\%) & classes 2, 4 and 5; train and test merged \\
+Thyroid & 3772 & 6 & 93 (2.5\%) & hypothyroid class; six continuous attributes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ===========================================================================
+\section{Method}
+\subsection{Protocol}
+For each dataset and each seed $s \in \{0,\dots,29\}$, we split the data into training (50\%), validation (25\%) and test (25\%) sets, stratified by label. Both detectors are fitted on the training set without labels. Scores are computed on the validation and test sets. Isolation Forest uses the defaults of \citet{liu2012isolation}: $\psi=\min(256, n_{\text{train}})$ and 100 trees. LOF uses the default settings of scikit-learn ($k=20$ neighbours) in novelty mode, so that it can score unseen data. We use LOF as a reference, not as a tuned competitor.
+
+We compare four threshold strategies. \emph{auto} uses the default offset of scikit-learn; for Isolation Forest it flags points whose anomaly score $s$ exceeds $0.5$, which matches the reading of the score proposed by \citet{liu2012isolation}. \emph{prior 5\%} sets the threshold so that 5\% of validation points are flagged, a rate fixed in advance. \emph{val-F1} chooses the threshold that maximises F1 on the validation set, which requires a small labelled sample. \emph{oracle} sets the threshold at the quantile of the validation scores that corresponds to the true anomaly rate of the dataset; it uses label information and serves only as a reference.
+
+On the test set we report AUC and average precision (AP), which do not depend on the threshold, and the F1-score obtained with each strategy. We also compute $F_1^{*}$, the maximum F1 over all thresholds on the test set. Because it is selected on the evaluation data, $F_1^{*}$ is optimistic; we use it only as a common reference, and we report the \emph{gap} $F_1^{*}-F_1$.
+
+\subsection{Contamination experiment (H1)}
+With the same splits, we fit each detector three times, changing only the contamination parameter: \emph{auto}, $0.05$, and the true anomaly rate of the dataset. We compare the test AUC and AP of the three models, and the test F1 of the labels returned by the detector's own \texttt{predict} method.
+
+\subsection{Hyperparameter experiments (H3)}
+For Isolation Forest, with the val-F1 threshold, we vary the sub-sample size over $\{32, 64, 128, 256, \text{all training points}\}$ with 100 trees, and the number of trees over $\{50, 100, 200, 500\}$ with $\psi = \min(256, n_{\text{train}})$. For Arrhythmia, $n_{\text{train}}<256$, so the 256 and ``all'' levels coincide. For each configuration we record both the test AP and the test F1.
+
+\subsection{Threshold versus hyperparameters}
+To compare the two sources of variation on the same scale, we vary one factor at a time around the default Isolation Forest and record the test F1. The threshold factor has three levels (auto, prior 5\%, val-F1); the oracle is excluded because it uses labels. The sub-sample size has five levels and the number of trees four, both with the val-F1 threshold. We summarise each factor in two ways. The \emph{range of means} is the difference between the best and the worst level after averaging F1 over the 30 seeds; it measures the systematic effect of the factor. The \emph{per-seed range} is the difference between the best and the worst level within each seed; it also includes seed-to-seed noise, and we compare it between factors with paired tests. Both summaries favour the hyperparameters, which have more levels than the threshold factor, so a larger threshold effect is a conservative finding.
+
+\subsection{Statistics}
+Comparisons are paired by seed (30 pairs). Following \citet{demsar2006statistical}, we use two-sided Wilcoxon signed-rank tests \cite{wilcoxon1945individual}, together with bootstrap 95\% confidence intervals of the mean paired difference (10{,}000 resamples) \cite{efron1993introduction}. We apply Holm's correction \cite{holm1979simple} within each family of tests (detectors, threshold strategies, H3, threshold versus hyperparameters) and report corrected p-values. The seed-to-seed variability is therefore the unit of analysis; variability due to the sampling of the data itself is not modelled.
+
+\subsection{Software and code availability}
+Python with scikit-learn 1.9.1, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and Matplotlib 3.11.2. The data preparation, experiment and analysis scripts, together with the raw results, are available at \url{https://github.com/REPLACE/research_methodo}. %% <- mettre l'URL réelle du dépôt
+
+%% ===========================================================================
+\section{Results}
+\subsection{H1: ranking is invariant to the contamination parameter}
+For both detectors, the test AUC and AP are identical across the three contamination settings on every dataset and seed (largest difference: 0). The F1 of the predicted labels, in contrast, changes substantially. For Isolation Forest on Arrhythmia, the mean F1 is 0.17 with \emph{auto} and 0.50 with the true rate; on Satellite it is 0.26 with a contamination of 0.05 and 0.58 with the true rate. Within a single seed, the F1 differs by up to 0.54 between settings. H1 is therefore confirmed: the contamination parameter only moves the threshold, and the threshold matters.
+
+\subsection{H2: the threshold strategy dominates the decision quality}
+Table~\ref{tab:gap} and Figure~\ref{fig:strategies} report the gap $F_1^{*}-F_1$ for each strategy. Averaged over datasets, the gap is 0.179 for auto, 0.202 for prior 5\%, 0.054 for val-F1 and 0.051 for the oracle with Isolation Forest; for LOF it is 0.182, 0.190, 0.050 and 0.108. The validation-based threshold is therefore the most reliable choice for both detectors.
+
+\begin{table}[t]
+\caption{Mean gap $F_1^{*}-F_1$ on the test set (30 seeds). Lower is better.}
+\label{tab:gap}
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Detector & auto & prior 5\% & val-F1 & oracle \\
+\midrule
+Arrhythmia & IF & 0.396 & 0.225 & 0.086 & 0.070 \\
+Arrhythmia & LOF & 0.150 & 0.225 & 0.094 & 0.084 \\
+Cardio & IF & 0.060 & 0.144 & 0.048 & 0.059 \\
+Cardio & LOF & 0.143 & 0.148 & 0.039 & 0.138 \\
+Satellite & IF & 0.026 & 0.332 & 0.009 & 0.019 \\
+Satellite & LOF & 0.370 & 0.344 & 0.004 & 0.091 \\
+Thyroid & IF & 0.233 & 0.106 & 0.074 & 0.057 \\
+Thyroid & LOF & 0.064 & 0.038 & 0.061 & 0.118 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/v3_strategies_detecteurs.png}
+\caption{Gap to the optimal F1 on the test set, by threshold strategy and detector (mean and 95\% bootstrap intervals over 30 seeds).}
+\Description{Two bar charts, one for Isolation Forest and one for LOF. For each dataset, four bars show the gap to the optimal F1 for the auto, prior 5\%, val-F1 and oracle strategies. The val-F1 bars are among the lowest on every dataset; the auto and prior 5\% bars reach 0.3 to 0.4 on some datasets.}
+\label{fig:strategies}
+\end{figure}
+
+Two patterns stand out. First, the auto threshold is significantly worse than the validation threshold for Isolation Forest on Arrhythmia, Satellite and Thyroid ($p_{\text{Holm}}<0.001$), and for LOF on Arrhythmia ($p_{\text{Holm}}=0.048$), Cardio and Satellite ($p_{\text{Holm}}<0.001$). Second, the validation threshold is statistically indistinguishable from the oracle for Isolation Forest on Arrhythmia, Cardio and Thyroid ($p_{\text{Holm}}=1$ on each), and it outperforms the oracle on Satellite ($p_{\text{Holm}}<0.001$). Knowing the true anomaly rate is therefore not the best threshold rule: for LOF, the oracle is markedly worse than the validation threshold on Cardio, Satellite and Thyroid. The prior-5\% rule is significantly worse than the validation rule on most dataset--detector pairs; the exceptions are Thyroid, where the difference is not significant for Isolation Forest ($p_{\text{Holm}}=0.07$) and where prior 5\% is slightly better for LOF ($p_{\text{Holm}}=0.07$, not significant at 0.05).
+
+\subsection{Detector comparison}
+Table~\ref{tab:ap} compares the two detectors. Isolation Forest ranks anomalies better than LOF on Cardio (AP difference +0.31), Satellite (+0.27) and Thyroid (+0.15), all significant after correction. On Arrhythmia the difference is not significant (+0.02, $p_{\text{Holm}}=0.66$). After threshold selection with the validation rule, the F1 gaps of the two detectors do not differ significantly on Arrhythmia, Cardio or Thyroid. On Satellite, LOF has a slightly smaller gap (0.004 against 0.009, $p_{\text{Holm}}=0.01$), a difference of little practical size.
+
+\begin{table}[t]
+\caption{Average precision on the test set (threshold-free). Differences are paired by seed; all except Arrhythmia are significant after Holm correction.}
+\label{tab:ap}
+\begin{tabular}{lrrr}
+\toprule
+Dataset & AP (IF) & AP (LOF) & AP difference \\
+\midrule
+Arrhythmia & 0.523 & 0.506 & +0.017 (n.s.) \\
+Cardio & 0.548 & 0.238 & +0.310 \\
+Satellite & 0.667 & 0.395 & +0.272 \\
+Thyroid & 0.572 & 0.426 & +0.147 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{H3: sub-sample size and number of trees}
+Figure~\ref{fig:h3} shows the AP of Isolation Forest as a function of the two hyperparameters. The sub-sample size matters on some datasets only. On Thyroid, small sub-samples are better: AP is 0.665 with 32 points against 0.572 with 256 points ($p_{\text{Holm}}=0.002$). On Satellite, the difference between 32 and 256 points is not significant after correction. Using all training points degrades AP on Cardio ($-0.021$ relative to 256 points, $p_{\text{Holm}}=0.04$), Satellite ($-0.043$, $p_{\text{Holm}}<0.001$) and Thyroid ($-0.099$, $p_{\text{Holm}}<0.001$). On Arrhythmia, the sub-sample size has no detectable effect.
+
+The number of trees has little effect. Going from 100 to 500 trees does not change AP on Arrhythmia, Satellite or Thyroid, but it increases AP on Cardio by 0.020 ($p_{\text{Holm}}=0.02$), a small but detectable effect. Going from 50 to 100 trees has no significant effect on any dataset. H3 is therefore supported for the sub-sample size, which has a significant effect on three datasets (Cardio, Satellite and Thyroid), and only partly for the number of trees, because of Cardio.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/v3_h3_hyperparametres.png}
+\caption{Average precision of Isolation Forest on the test set as a function of the sub-sample size (top) and of the number of trees (bottom), with the validation-based threshold. Error bars are 95\% bootstrap intervals over 30 seeds. On Arrhythmia, the 256 and ``all'' levels coincide because the training set has fewer than 256 points.}
+\Description{Eight line plots, one column per dataset. Top row: AP against sub-sample size; AP drops sharply when all training points are used on Satellite and Thyroid, and decreases steadily with the sub-sample size on Thyroid. Bottom row: AP against number of trees; the curves are nearly flat beyond 100 trees except a small rise on Cardio.}
+\label{fig:h3}
+\end{figure}
+
+\subsection{Threshold versus hyperparameters on F1}
+Table~\ref{tab:f1range} and Figure~\ref{fig:f1range} put the three factors on the same scale. The systematic effect of the threshold rule (range of mean F1 over the three rules) is 0.10 to 0.32. The systematic effect of the sub-sample size is 0.01 to 0.03 on Arrhythmia, Cardio and Satellite, and 0.12 on Thyroid, where $\psi=32$ reaches a mean F1 of 0.64 against 0.56 for $\psi=256$. The number of trees changes the mean F1 by at most 0.03.
+
+Per seed, the threshold rule produces a significantly larger range of F1 than the sub-sample size on Arrhythmia and Satellite, and than the number of trees on Arrhythmia, Satellite and Thyroid ($p_{\text{Holm}}<0.001$). On Cardio, the threshold range is larger on average but not significantly so. On Thyroid, the sub-sample size produces a range as large as the threshold (0.19 against 0.17, $p_{\text{Holm}}=0.34$). The per-seed ranges of the hyperparameters are much larger than their ranges of means, which shows that a large part of them is seed-to-seed noise rather than a systematic effect.
+
+\begin{table}[t]
+\caption{Effect of each factor on the test F1 of Isolation Forest. \emph{Range of means}: best minus worst level after averaging over 30 seeds. \emph{Per-seed range}: mean over seeds of the best minus worst level within a seed. The last two columns test whether the per-seed range of the threshold is larger than that of $\psi$ or of the number of trees (Wilcoxon, Holm-corrected).}
+\label{tab:f1range}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Range of means} & \multicolumn{3}{c}{Per-seed range} & \multicolumn{2}{c}{$p_{\text{Holm}}$, threshold vs} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}
+Dataset & threshold & $\psi$ & trees & threshold & $\psi$ & trees & $\psi$ & trees \\
+\midrule
+Arrhythmia & 0.310 & 0.017 & 0.009 & 0.315 & 0.111 & 0.090 & $<0.001$ & $<0.001$ \\
+Cardio & 0.096 & 0.029 & 0.016 & 0.115 & 0.094 & 0.071 & 0.34 & 0.11 \\
+Satellite & 0.324 & 0.013 & 0.009 & 0.324 & 0.040 & 0.026 & $<0.001$ & $<0.001$ \\
+Thyroid & 0.160 & 0.119 & 0.028 & 0.172 & 0.194 & 0.088 & 0.34 & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/v3_f1_threshold_vs_hyper.png}
+\caption{Per-seed range of the test F1 of Isolation Forest when one factor is varied: the threshold rule (auto, prior 5\%, val-F1), the sub-sample size, or the number of trees (mean and 95\% bootstrap intervals over 30 seeds).}
+\Description{Grouped bar chart with three bars per dataset. The threshold-rule bar is the tallest on Arrhythmia (about 0.31), Cardio (about 0.11) and Satellite (about 0.32). On Thyroid, the sub-sample-size bar (about 0.19) is slightly taller than the threshold-rule bar (about 0.17). The number-of-trees bar is the lowest everywhere.}
+\label{fig:f1range}
+\end{figure}
+
+%% ===========================================================================
+\section{Discussion}
+\paragraph{Answer to the research question.} On these benchmarks, the threshold rule accounts for most of the difference in decision quality. Once a threshold is chosen with a small labelled validation set, the remaining gap to the optimum is small for both detectors, while uninformed rules can lose more than 0.3 F1 points. Measured on the same F1 scale, the threshold rule has a larger systematic effect than the sub-sample size and the number of trees on all four datasets. The margin is large on Arrhythmia and Satellite, moderate on Cardio and small on Thyroid, where the sub-sample size is almost as important as the threshold. The detector choice matters for ranking, where Isolation Forest is clearly better on three datasets, but much less for the final decision once the threshold is set.
+
+\paragraph{Relation to the original study.} Our results agree with \citet{liu2012isolation} on the number of trees: beyond 100 trees, the gains are small. They qualify the recommendation of $\psi=256$. On Thyroid, smaller sub-samples give a better ranking and a better F1, and using all training points degrades the ranking on three datasets, which is consistent with the original argument that sub-sampling reduces swamping and masking. The \emph{auto} rule, which corresponds to the reading of the score $s>0.5$ as anomalous, is far from optimal on Arrhythmia and Thyroid: a reading of the score that is valid on average does not give a good decision rule on every dataset.
+
+\paragraph{Practical implications.} Practitioners should not rely on a fixed or default contamination value without checking it. When even a small labelled sample is available, it is worth using it to set the threshold. The default sub-sample size is a reasonable starting point, but it should be checked on each dataset: on Thyroid, a sub-sample of 32 points was clearly better. Adding trees beyond 100 gave little benefit.
+
+\paragraph{Limitations.}
+\begin{itemize}
+\item The validation-based threshold uses labels from one quarter of the data. On Arrhythmia the validation set contains only a few anomalies, so the threshold is noisy. A real application would need an explicit estimate of this uncertainty.
+\item The test sets are small for Arrhythmia (around 17 anomalies in each test split), so F1 values are sensitive to chance. The confidence intervals reflect variability across seeds, not across independent samples of the data.
+\item LOF is used with default settings and is not tuned. Our comparison of detectors is therefore a comparison with a reasonable default, not with the best achievable LOF.
+\item The gap $F_1^{*}-F_1$ uses an optimistic reference computed on the test set. It is used to compare strategies, not to report performance.
+\item The comparison of factors depends on the levels chosen for each factor. Other grids, for example a wider range of contamination values or of tree depths, could change the balance.
+\item Four tabular datasets are a narrow basis. Results may not transfer to time series, images or much larger datasets.
+\item The label constructions for Arrhythmia and Satellite were checked against reported counts, not against the full original documentation, and the results depend on these choices.
+\item An earlier exploratory analysis, in which the thresholds were computed on the full data and the hypotheses were refined after the first results, gave similar conclusions for the threshold effect but a different picture for the sub-sample size on Satellite and for the number of trees on Cardio. We report the protocol with separate splits as the main result and treat the earlier analysis as exploratory.
+\end{itemize}
+
+%% ===========================================================================
+\section{Conclusion}
+We separated ranking quality from decision quality in Isolation Forest anomaly detection and measured their sensitivity to the decision threshold and to the forest's hyperparameters. The threshold rule dominates the final F1 on the benchmarks studied: a threshold chosen on a small labelled validation set comes close to the optimum, whereas fixed or uninformed thresholds lose a large part of the achievable F1. Measured on the same F1 scale, hyperparameters matter less, mostly through the sub-sample size, and their effect depends on the dataset. These findings suggest that effort is better spent on choosing the threshold than on tuning the forest, and that the default sub-sample size should be checked on each dataset. Future work could replace the labelled validation set with an estimate of the contamination factor \cite{perini2023estimating} and test whether the same conclusions hold for other detectors and for larger benchmarks \cite{han2022adbench}.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
