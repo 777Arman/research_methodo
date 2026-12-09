@@ -1,0 +1,313 @@
+%% Présentation du projet — oral de 10 minutes (11 slides principales, ~1 min chacune).
+%% Les slides après \appendix servent pour les questions.
+%% Beamer, compile avec pdfLaTeX (Overleaf par défaut). Figures dans figures/.
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{appendixnumberbeamer}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+%% ---- Style sobre, sans thème externe ----
+\usetheme{default}
+\definecolor{ujm}{RGB}{0,84,140}
+\definecolor{accent}{RGB}{44,160,44}
+\definecolor{warn}{RGB}{214,39,40}
+\setbeamercolor{frametitle}{fg=ujm}
+\setbeamercolor{title}{fg=ujm}
+\setbeamercolor{structure}{fg=ujm}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{%
+  \hfill\insertframenumber/\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
+
+\newcommand{\hl}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\bad}[1]{\textcolor{warn}{\textbf{#1}}}
+
+\title{Decision Thresholds Matter More Than\\Forest Hyperparameters}
+\subtitle{A Protocol Study of Isolation Forest for Anomaly Detection}
+\author{Author One \and Author Two \and Author Three} %% <- vos noms
+\institute{Universit\'e Jean Monnet, Saint-\'Etienne}
+\date{Research Methodology --- December 2026}
+
+\begin{document}
+
+%% ===========================================================================
+%% 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+%% ===========================================================================
+%% 2 — Problème et manque dans la littérature
+\begin{frame}{A detector must decide, not only score}
+  \begin{center}
+  \begin{tikzpicture}[node distance=1.3cm, box/.style={draw=ujm, rounded corners, thick, minimum height=0.9cm, align=center, font=\small}]
+    \node[box] (x) {data};
+    \node[box, right=of x] (s) {ranking\\(anomaly score)};
+    \node[box, right=of s] (d) {decision\\(anomaly or not)};
+    \draw[-{Stealth}, thick] (x) -- node[above, font=\scriptsize]{hyperparameters} (s);
+    \draw[-{Stealth}, thick] (s) -- node[above, font=\scriptsize]{threshold} (d);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{itemize}
+    \item \textbf{Isolation Forest} (Liu, Ting \& Zhou, \emph{ACM TKDD} 2012): anomalies are few and different, so random splits isolate them quickly.
+    \item The original study evaluates it with the \textbf{AUC only}, which ignores the threshold.
+    \item It recommends defaults: sub-sample size $\psi = 256$ (``insensitive to a wide range of $\psi$'') and 100 trees.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{block}{Gap}
+    We do not know how good the \textbf{final decision} is, nor whether the defaults matter for it.
+  \end{block}
+\end{frame}
+
+%% ===========================================================================
+%% 3 — Question et hypothèses
+\begin{frame}{Research question and hypotheses}
+  \begin{alertblock}{Research question}
+    How much of the final F1 depends on the \textbf{threshold}, and how much on the forest's \textbf{hyperparameters}?
+  \end{alertblock}
+  \vspace{0.6em}
+  \begin{description}[H1 (check)]
+    \item[H1 (check)] The contamination parameter changes F1, not the ranking (AUC, AP).
+    \item[H2] A threshold chosen on a small labelled validation set gets close to the best F1; uninformed rules do not.
+    \item[H3] The sub-sample size matters on some datasets; more than 100 trees does not help.
+  \end{description}
+\end{frame}
+
+%% ===========================================================================
+%% 4 — Données et protocole
+\begin{frame}{Data and protocol}
+  \textbf{4 public benchmarks} (ODDS / UCI): Arrhythmia (452 rows, 15\% anomalies), Cardio (1831, 10\%), Satellite (6435, 32\%), Thyroid (3772, 2.5\%).
+  \vspace{0.6em}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw, thick, rounded corners, minimum height=1cm, align=center, font=\small}]
+    \node[box, fill=ujm!15, minimum width=5.5cm] (tr) at (0,0) {Train 50\%\\fit, \emph{no labels}};
+    \node[box, fill=accent!15, minimum width=2.75cm, right=0.1cm of tr] (va) {Validation 25\%\\choose threshold};
+    \node[box, fill=warn!12, minimum width=2.75cm, right=0.1cm of va] (te) {Test 25\%\\evaluate};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \small\textbf{Threshold strategies}
+      \begin{itemize}
+        \item \textbf{auto}: library default ($s > 0.5$)
+        \item \textbf{prior 5\%}: guessed anomaly rate
+        \item \textbf{val-F1}: best F1 on validation
+        \item \textbf{oracle}: true rate (reference only)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small\textbf{Evaluation}
+      \begin{itemize}
+        \item 30 splits, paired Wilcoxon tests, Holm correction
+        \item Gap to the best test F1: $F_1^{*} - F_1$
+        \item LOF as a reference detector
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ===========================================================================
+%% 5 — H1
+\begin{frame}{H1: contamination changes the decision, not the ranking}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      Same model, three contamination values.
+      \vspace{0.6em}
+      \begin{itemize}
+        \item AUC and AP: \hl{identical} (difference = 0).
+        \item F1: \bad{up to 0.54 apart} within one split.
+      \end{itemize}
+      \vspace{0.6em}
+      \hl{H1 confirmed}: the protocol works as intended.
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering\small
+      Isolation Forest, mean test F1\\[0.3em]
+      \begin{tabular}{lccc}
+        \toprule
+         & \texttt{auto} & 0.05 & true rate \\
+        \midrule
+        Arrhythmia & 0.17 & 0.30 & 0.50 \\
+        Satellite & 0.57 & 0.26 & 0.58 \\
+        Thyroid & 0.40 & 0.53 & 0.57 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ===========================================================================
+%% 6 — H2
+\begin{frame}{H2: a few labels are enough to set a good threshold}
+  \begin{columns}[c]
+    \begin{column}{0.66\textwidth}
+      \includegraphics[width=\textwidth]{figures/v3_strategies_detecteurs.png}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      Gap to the best F1, averaged over datasets (lower is better):
+      \vspace{0.4em}
+      \begin{itemize}
+        \item auto, prior 5\%: \bad{0.18--0.20}, up to 0.34
+        \item val-F1: \hl{0.05}
+      \end{itemize}
+      \vspace{0.4em}
+      val-F1 is as good as the oracle for Isolation Forest, and better than it for LOF.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ===========================================================================
+%% 7 — H3
+\begin{frame}{H3: the default $\psi = 256$ is not universal}
+  \centering
+  \includegraphics[width=0.9\textwidth,height=0.6\textheight,keepaspectratio]{figures/v3_h3_hyperparametres.png}
+  \begin{itemize}\small
+    \item Sub-sample size matters on \textbf{3 of 4 datasets}; on Thyroid, $\psi = 32$ beats 256 (AP 0.67 vs 0.57).
+    \item More than 100 trees: no gain, except a small one on Cardio.
+  \end{itemize}
+\end{frame}
+
+%% ===========================================================================
+%% 8 — Résultat principal
+\begin{frame}{Main result: threshold vs hyperparameters on the same F1 scale}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\textwidth]{figures/v3_f1_threshold_vs_hyper.png}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      Change in mean F1 when one factor varies:\\[0.3em]
+      \begin{tabular}{lccc}
+        \toprule
+         & threshold & $\psi$ & trees \\
+        \midrule
+        Arrhythmia & \hl{0.31} & 0.02 & 0.01 \\
+        Cardio & \hl{0.10} & 0.03 & 0.02 \\
+        Satellite & \hl{0.32} & 0.01 & 0.01 \\
+        Thyroid & \hl{0.16} & 0.12 & 0.03 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.5em}
+      \begin{itemize}
+        \item The threshold has the largest effect on \textbf{all 4} datasets.
+        \item On \textbf{Thyroid}, $\psi$ is almost as important.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ===========================================================================
+%% 9 — Message à retenir
+\begin{frame}{Take-home message}
+  \begin{alertblock}{Answer to the research question}
+    \large The \textbf{threshold} decides most of the final F1.\\
+    The forest's hyperparameters matter much less.
+  \end{alertblock}
+  \vspace{0.8em}
+  \begin{itemize}
+    \item Do not trust a \textbf{default or guessed} contamination value.
+    \item Spend a few labels on \textbf{choosing the threshold}, not on tuning the forest.
+    \item Keep $\psi = 256$ as a starting point, but \textbf{check it} on your data.
+  \end{itemize}
+  \vspace{0.6em}
+  \small Compared with Liu et al.: we \hl{agree} on the number of trees, and \bad{qualify} the default $\psi$.
+\end{frame}
+
+%% ===========================================================================
+%% 10 — Limites et suite
+\begin{frame}{Limitations and future work}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Limitations}
+      \begin{itemize}\small
+        \item 4 tabular datasets only.
+        \item Small test sets on Arrhythmia (about 17 anomalies): noisy F1.
+        \item val-F1 needs some labels.
+        \item LOF not tuned; reference $F_1^{*}$ is optimistic.
+        \item A first exploratory analysis is reported separately.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Future work}
+      \begin{itemize}\small
+        \item Replace the labelled validation set by an \textbf{estimate of the anomaly rate}.
+        \item Other detectors and larger benchmarks (e.g.\ ADBench).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ===========================================================================
+%% 11
+\begin{frame}
+  \centering
+  {\Large\textbf{Thank you! Questions?}}\\[1.5em]
+  Paper, code, data preparation and results:\\
+  \url{https://github.com/777Arman/research_methodo}\\[1.5em]
+  \small Target venue: \emph{ACM Transactions on Knowledge Discovery from Data} (TKDD)
+\end{frame}
+
+%% ===========================================================================
+%% Annexes : pour répondre aux questions
+\appendix
+
+\begin{frame}{Backup: why these statistical choices?}
+  \begin{itemize}
+    \item \textbf{Paired by split}: both strategies are compared on the same 30 splits, which removes split-to-split variation.
+    \item \textbf{Wilcoxon signed-rank}: no normality assumption on 30 paired differences (Dem\v{s}ar 2006).
+    \item \textbf{Bootstrap 95\% intervals}: show the size of the effect, not only a p-value.
+    \item \textbf{Holm correction}: many tests per hypothesis; controls false positives.
+    \item \textbf{AP besides AUC}: more informative when anomalies are rare (Saito \& Rehmsmeier 2015).
+    \item \textbf{Separate validation and test}: the threshold is never chosen on the data used to evaluate it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: Isolation Forest vs LOF}
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    Dataset & AP (IF) & AP (LOF) & Difference \\
+    \midrule
+    Arrhythmia & 0.523 & 0.506 & +0.017 (n.s.) \\
+    Cardio & 0.548 & 0.238 & +0.310 \\
+    Satellite & 0.667 & 0.395 & +0.272 \\
+    Thyroid & 0.572 & 0.426 & +0.147 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.8em}
+
+  \raggedright
+  Isolation Forest ranks better on 3 datasets, but after choosing the threshold with val-F1, the F1 gaps of the two detectors are not significantly different on 3 datasets.
+\end{frame}
+
+\begin{frame}{Backup: gap to the best F1, per dataset}
+  \centering
+  \begin{tabular}{llrrrr}
+    \toprule
+    Dataset & Detector & auto & prior 5\% & val-F1 & oracle \\
+    \midrule
+    Arrhythmia & IF & 0.396 & 0.225 & 0.086 & 0.070 \\
+    Arrhythmia & LOF & 0.150 & 0.225 & 0.094 & 0.084 \\
+    Cardio & IF & 0.060 & 0.144 & 0.048 & 0.059 \\
+    Cardio & LOF & 0.143 & 0.148 & 0.039 & 0.138 \\
+    Satellite & IF & 0.026 & 0.332 & 0.009 & 0.019 \\
+    Satellite & LOF & 0.370 & 0.344 & 0.004 & 0.091 \\
+    Thyroid & IF & 0.233 & 0.106 & 0.074 & 0.057 \\
+    Thyroid & LOF & 0.064 & 0.038 & 0.061 & 0.118 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+
+  \small Mean over 30 splits. Lower is better.
+\end{frame}
+
+\end{document}
