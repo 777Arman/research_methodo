@@ -15,27 +15,26 @@
 \title{Decision Thresholds Matter More Than Forest Hyperparameters:\\
 A Protocol Study of Isolation Forest for Anomaly Detection}
 
-%% ---- Auteurs : remplacer les noms ----
-\author{Author One}
+\author{Rayane Benkirane}
 \affiliation{%
   \institution{Universit\'e Jean Monnet}
   \department{D\'epartement informatique, Facult\'e des Sciences}
   \city{Saint-\'Etienne}
   \country{France}}
 
-\author{Author Two}
+\author{Arman Bagdasaryan}
 \affiliation{%
   \institution{Universit\'e Jean Monnet}
   \city{Saint-\'Etienne}
   \country{France}}
 
-\author{Author Three}
+\author{Amine Bouabdallah}
 \affiliation{%
   \institution{Universit\'e Jean Monnet}
   \city{Saint-\'Etienne}
   \country{France}}
 
-\renewcommand{\shortauthors}{Author One et al.}
+\renewcommand{\shortauthors}{Benkirane et al.}
 
 \begin{abstract}
 Isolation Forest is widely used for unsupervised anomaly detection, but it outputs a continuous score that must be turned into a decision. The original evaluation of the method relied on the threshold-free AUC and recommended default hyperparameters. We study how much of the final detection quality depends on the decision threshold, compared with the forest's own hyperparameters. We evaluate Isolation Forest and a Local Outlier Factor (LOF) baseline on four public tabular benchmarks, using 30 stratified random splits and four threshold strategies. Changing the contamination parameter leaves ranking metrics unchanged by construction, but it strongly affects F1: a threshold assuming a fixed 5\% anomaly rate loses up to 0.34 F1 points relative to the best threshold on the test split, whereas a threshold chosen on a small labelled validation split stays close to that optimum for both detectors (mean gap 0.054 for Isolation Forest and 0.050 for LOF). Measured on the same F1 scale, changing the threshold rule moves the mean F1 of Isolation Forest by 0.10 to 0.32, changing the sub-sample size moves it by 0.01 to 0.03 on three datasets and by 0.12 on the fourth, and changing the number of trees moves it by at most 0.03. Isolation Forest ranks anomalies better than LOF on three of four datasets, but after threshold selection the two detectors are comparable. Our results suggest that threshold selection is usually the most consequential practical decision, and that the recommended sub-sample size of 256 is not universal.
