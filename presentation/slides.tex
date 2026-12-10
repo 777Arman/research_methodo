@@ -232,7 +232,7 @@
         \item 4 tabular datasets only.
         \item Small test sets on Arrhythmia (about 17 anomalies): noisy F1.
         \item val-F1 needs some labels.
-        \item LOF not tuned; reference $F_1^{*}$ is optimistic.
+        \item LOF not tuned, features not scaled; reference $F_1^{*}$ is optimistic.
         \item A first exploratory analysis is reported separately.
       \end{itemize}
     \end{column}
@@ -296,7 +296,7 @@
     Dataset & Detector & auto & prior 5\% & val-F1 & oracle \\
     \midrule
     Arrhythmia & IF & 0.396 & 0.225 & 0.086 & 0.070 \\
-    Arrhythmia & LOF & 0.150 & 0.225 & 0.094 & 0.084 \\
+    Arrhythmia & LOF & 0.150 & 0.229 & 0.094 & 0.084 \\
     Cardio & IF & 0.060 & 0.144 & 0.048 & 0.059 \\
     Cardio & LOF & 0.143 & 0.148 & 0.039 & 0.138 \\
     Satellite & IF & 0.026 & 0.332 & 0.009 & 0.019 \\

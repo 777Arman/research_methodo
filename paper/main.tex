@@ -104,7 +104,7 @@ Dataset & Rows & Features & Anomalies & Anomaly definition \\
 Arrhythmia & 452 & 274 & 66 (14.6\%) & eight smallest arrhythmia classes \\
 Cardio & 1831 & 21 & 176 (9.6\%) & pathologic class; suspect class removed \\
 Satellite & 6435 & 36 & 2036 (31.6\%) & classes 2, 4 and 5; train and test merged \\
-Thyroid & 3772 & 6 & 93 (2.5\%) & hypothyroid class; six continuous attributes \\
+Thyroid & 3772 & 6 & 93 (2.5\%) & hyperfunction class; six continuous attributes \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -149,7 +149,7 @@ Table~\ref{tab:gap} and Figure~\ref{fig:strategies} report the gap $F_1^{*}-F_1$
 Dataset & Detector & auto & prior 5\% & val-F1 & oracle \\
 \midrule
 Arrhythmia & IF & 0.396 & 0.225 & 0.086 & 0.070 \\
-Arrhythmia & LOF & 0.150 & 0.225 & 0.094 & 0.084 \\
+Arrhythmia & LOF & 0.150 & 0.229 & 0.094 & 0.084 \\
 Cardio & IF & 0.060 & 0.144 & 0.048 & 0.059 \\
 Cardio & LOF & 0.143 & 0.148 & 0.039 & 0.138 \\
 Satellite & IF & 0.026 & 0.332 & 0.009 & 0.019 \\
@@ -244,7 +244,7 @@ Thyroid & 0.160 & 0.119 & 0.028 & 0.172 & 0.194 & 0.088 & 0.34 & $<0.001$ \\
 \begin{itemize}
 \item The validation-based threshold uses labels from one quarter of the data. On Arrhythmia the validation set contains only a few anomalies, so the threshold is noisy. A real application would need an explicit estimate of this uncertainty.
 \item The test sets are small for Arrhythmia (around 17 anomalies in each test split), so F1 values are sensitive to chance. The confidence intervals reflect variability across seeds, not across independent samples of the data.
-\item LOF is used with default settings and is not tuned. Our comparison of detectors is therefore a comparison with a reasonable default, not with the best achievable LOF.
+\item LOF is used with default settings and on unscaled features, and it is not tuned. Since LOF relies on Euclidean distances, whereas Isolation Forest is insensitive to feature scales, this may disadvantage LOF on datasets whose features have very different ranges, such as Arrhythmia and Cardio. Our comparison of detectors is therefore a comparison with a reasonable default, not with the best achievable LOF.
 \item The gap $F_1^{*}-F_1$ uses an optimistic reference computed on the test set. It is used to compare strategies, not to report performance.
 \item The comparison of factors depends on the levels chosen for each factor. Other grids, for example a wider range of contamination values or of tree depths, could change the balance.
 \item Four tabular datasets are a narrow basis. Results may not transfer to time series, images or much larger datasets.

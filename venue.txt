@@ -33,9 +33,10 @@ Template:   ACM "acmart" LaTeX class, journal format "acmsmall"
   in data mining.
 - Indexing: TKDD is indexed in Scopus and in the Web of Science (Journal
   Citation Reports).
-- Ranking: SCImago Journal Rank lists TKDD in the first quartile (Q1) of its
-  computer science categories (checked on https://www.scimagojr.com).
-  [To check: exact quartile, SJR and impact factor of the current year.]
+- Ranking: SCImago Journal Rank lists TKDD in the first quartile (Q1), with
+  an SJR of 1.317 for 2025 (Scopus data as of March 2026), up from 1.186 in
+  2024; the journal has been ranked Q1 in earlier years as well (checked on
+  https://www.scimagojr.com).
 - Track record: the venue published the reference paper on Isolation Forest,
   which is among the most cited works on unsupervised anomaly detection.
 - It is published by a recognised scientific society, not by a commercial
@@ -49,8 +50,9 @@ Template:   ACM "acmart" LaTeX class, journal format "acmsmall"
   data analysis, including the evaluation of data mining methods. Our paper is
   an empirical protocol study of an anomaly detection method (Isolation Forest)
   on public tabular benchmarks.
-- Format: a journal article gives room for the full protocol, the statistical
-  tests and the limitations, which a short conference paper would not allow.
+- Format: a journal article has no strict page limit, so the study can later be
+  extended (more datasets, other detectors) without cutting the protocol, the
+  statistical tests or the limitations.
 - Audience: the readers of TKDD are the users and developers of methods such as
   Isolation Forest, who are directly concerned by our practical conclusions on
   thresholds and hyperparameters.
@@ -59,7 +61,8 @@ Template:   ACM "acmart" LaTeX class, journal format "acmsmall"
 4. ALTERNATIVES CONSIDERED
 --------------------------
 - IEEE ICDM (conference where Isolation Forest was first published): relevant,
-  but its page limit is short for a protocol study with several experiments.
+  but its research track mainly rewards new methods, and a conference paper
+  would not reach the readers of the TKDD article that our study revisits.
 - ACM SIGKDD (Research track) and ECML PKDD (Research track): very competitive
   conferences that mainly expect new methods, whereas our contribution is an
   evaluation study.

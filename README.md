@@ -16,7 +16,11 @@ data/processed/    jeux de données préparés (.npz : X, y)
 src/               scripts (voir l'ordre d'exécution)
 results/           résultats bruts et tests statistiques (.csv)
 figures/           figures générées
-paper/             article LaTeX (main.tex, references.bib, figures/)
+paper/             article LaTeX (main.tex, references.bib, figures/) et PDF compilé (main.pdf)
+presentation/      slides Beamer (slides.tex, figures/) et PDF compilé (slides.pdf)
+paper.zip          export Overleaf de l'article
+presentation.zip   export Overleaf de la présentation
+venue.txt          venue visée, comment elle a été trouvée et vérifiée
 ```
 
 ## Reproduire les résultats de l'article
@@ -44,7 +48,12 @@ pip install -r requirements.txt
    | `src/h1_contamination.py` | H1 : AUC/AP/F1 selon la contamination | `results/h1_contamination.csv`, §5.1 |
    | `src/analysis_f1_seuil_hyper.py` | comparaison seuil vs hyperparamètres sur le F1 | `results/stats_f1_seuil_hyper.csv`, Tableau 4, Figure 3 |
 
-   Les figures de l'article sont ensuite copiées dans `paper/figures/`.
+3. Copier les figures générées dans l'article et dans la présentation :
+
+   ```bash
+   cp figures/v3_*.png paper/figures/
+   cp figures/v3_*.png presentation/figures/
+   ```
 
 ## Scripts exploratoires (non utilisés dans l'article)
 
