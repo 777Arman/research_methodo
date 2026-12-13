@@ -1,5 +1,3 @@
-%% Présentation du projet — oral de 10 minutes (11 slides principales, ~1 min chacune).
-%% Les slides après \appendix servent pour les questions.
 %% Beamer, compile avec pdfLaTeX (Overleaf par défaut). Figures dans figures/.
 \documentclass[aspectratio=169,11pt]{beamer}
 
@@ -156,7 +154,7 @@
       Gap to the best F1, averaged over datasets (lower is better):
       \vspace{0.4em}
       \begin{itemize}
-        \item auto, prior 5\%: \bad{0.18--0.20}, up to 0.34
+        \item auto, prior 5\%: \bad{0.18--0.20}, up to 0.40
         \item val-F1: \hl{0.05}
       \end{itemize}
       \vspace{0.4em}
@@ -180,12 +178,10 @@
 %% 8 — Résultat principal
 \begin{frame}{Main result: threshold vs hyperparameters on the same F1 scale}
   \begin{columns}[c]
-    \begin{column}{0.55\textwidth}
-      \includegraphics[width=\textwidth]{figures/v3_f1_threshold_vs_hyper.png}
-    \end{column}
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.9\textwidth}
+      \centering
       \small
-      Change in mean F1 when one factor varies:\\[0.3em]
+      Change in mean F1 when one factor varies (mean over 30 seeds, best level minus worst level):\\[0.5em]
       \begin{tabular}{lccc}
         \toprule
          & threshold & $\psi$ & trees \\
@@ -196,7 +192,7 @@
         Thyroid & \hl{0.16} & 0.12 & 0.03 \\
         \bottomrule
       \end{tabular}
-      \vspace{0.5em}
+      \vspace{0.8em}
       \begin{itemize}
         \item The threshold has the largest effect on \textbf{all 4} datasets.
         \item On \textbf{Thyroid}, $\psi$ is almost as important.
